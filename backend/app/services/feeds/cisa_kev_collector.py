@@ -13,16 +13,17 @@ class CISAKEVCollector(BaseFeedCollector):
     """Collect KEV catalog from CISA"""
     
     KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    KEV_MIRROR_URL = "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json"
     
     async def collect(self) -> List[Dict[str, Any]]:
         """Collect CISA KEV catalog"""
         all_items = []
         
         try:
-            data = await self.fetch_json(self.KEV_URL)
+            data = await self._fetch_kev_data()
             
             if not data or "vulnerabilities" not in data:
-                self.log_collection(0, False, "No data received")
+                self.log_collection(0, False, "No data received from KEV source or mirror")
                 return []
             
             for vuln in data.get("vulnerabilities", []):
@@ -40,6 +41,17 @@ class CISAKEVCollector(BaseFeedCollector):
         except Exception as e:
             self.log_collection(0, False, str(e))
             return []
+
+    async def _fetch_kev_data(self) -> Dict[str, Any]:
+        """Fetch KEV data from CISA first, then fall back to the official GitHub mirror."""
+        for url in (self.KEV_URL, self.KEV_MIRROR_URL):
+            data = await self.fetch_json(url, timeout=60)
+            if data and "vulnerabilities" in data:
+                if url != self.KEV_URL:
+                    logger.warning(f"Using KEV mirror because primary source was unavailable: {url}")
+                return data
+
+        return {}
     
     def _parse_kev(self, vuln: Dict) -> Dict[str, Any]:
         """Parse CISA KEV into standard format"""
