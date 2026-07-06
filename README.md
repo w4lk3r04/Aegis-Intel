@@ -93,3 +93,5 @@ Edit `.env` to configure:
 ## License
 
 MIT License
+
+By -- w4lk3r04 --
