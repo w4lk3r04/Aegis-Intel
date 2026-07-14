@@ -18,27 +18,27 @@ A production-ready, self-hosted threat intelligence platform that automates thre
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                         Frontend (React)                     │
-│                    Dashboard & Visualization                 │
+│                         Frontend (React)                    │
+│                    Dashboard & Visualization                │
 └─────────────────────┬───────────────────────────────────────┘
                       │ HTTPS/REST API
 ┌─────────────────────▼───────────────────────────────────────┐
-│                    API Gateway (FastAPI)                     │
-│              Authentication & Rate Limiting                  │
+│                    API Gateway (FastAPI)                    │
+│              Authentication & Rate Limiting                 │
 └─────────────┬───────────────────────────────────────────────┘
               │
 ┌─────────────▼───────────────────────────────────────────────┐
-│                    Service Layer                             │
-├──────────────────────────────────────────────────────────────┤
+│                    Service Layer                            │
+├─────────────────────────────────────────────────────────────┤
 │  Feed Collector │ Normalizer │ AI Engine │ Enrichment       │
 │  Alerting       │ Storage    │ Analytics │ Reporting        │
 └─────────────┬───────────────────────────────────────────────┘
               │
 ┌─────────────▼───────────────────────────────────────────────┐
-│                    Data Layer                                │
-├──────────────────────────────────────────────────────────────┤
+│                    Data Layer                               │
+├─────────────────────────────────────────────────────────────┤
 │  PostgreSQL │ OpenSearch │ Qdrant │ Neo4j │ Redis           │
-└──────────────────────────────────────────────────────────────┘
+└─────────────────────────────────────────────────────────────┘
 ```
 
 ## Quick Start

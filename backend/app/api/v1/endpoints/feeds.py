@@ -4,7 +4,7 @@ Feeds API endpoints
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, desc
+from sqlalchemy import select
 
 from app.core.database import get_db
 from app.models.vulnerability import Vulnerability
@@ -22,55 +22,52 @@ async def _build_feed_summaries(db: AsyncSession) -> list[dict]:
 
     vuln_rows = (
         await db.execute(
-            select(
-                Vulnerability.enrichment_data["source"].astext.label("source"),
-                func.count(Vulnerability.id).label("vuln_count"),
-                func.count(Vulnerability.id).filter(Vulnerability.is_kev == True).label("kev_count"),
-                func.max(Vulnerability.created_at).label("last_seen"),
-            )
-            .group_by("source")
+            select(Vulnerability.enrichment_data, Vulnerability.is_kev, Vulnerability.created_at)
         )
     ).all()
 
     for row in vuln_rows:
-        source = row.source or "Unknown"
-        summaries[source] = {
-            "id": _source_slug(source),
-            "name": source,
-            "vulnerability_count": row.vuln_count or 0,
-            "alert_count": 0,
-            "kev_count": row.kev_count or 0,
-            "last_collection": row.last_seen,
-        }
-
-    alert_rows = (
-        await db.execute(
-            select(
-                Alert.source_type,
-                func.count(Alert.id).label("alert_count"),
-                func.max(Alert.created_at).label("last_seen"),
-            )
-            .group_by(Alert.source_type)
-        )
-    ).all()
-
-    for row in alert_rows:
-        source = row.source_type or "Unknown"
-        if source not in summaries:
-            summaries[source] = {
+        enrichment_data = row.enrichment_data or {}
+        source = enrichment_data.get("source") or "Unknown"
+        summary = summaries.setdefault(
+            source,
+            {
                 "id": _source_slug(source),
                 "name": source,
                 "vulnerability_count": 0,
                 "alert_count": 0,
                 "kev_count": 0,
-                "last_collection": row.last_seen,
-            }
-        summaries[source]["alert_count"] = row.alert_count or 0
-        if row.last_seen and (
-            summaries[source]["last_collection"] is None
-            or row.last_seen > summaries[source]["last_collection"]
+                "last_collection": None,
+            },
+        )
+        summary["vulnerability_count"] += 1
+        if row.is_kev:
+            summary["kev_count"] += 1
+        if row.created_at and (
+            summary["last_collection"] is None or row.created_at > summary["last_collection"]
         ):
-            summaries[source]["last_collection"] = row.last_seen
+            summary["last_collection"] = row.created_at
+
+    alert_rows = (await db.execute(select(Alert.source_type, Alert.created_at))).all()
+
+    for row in alert_rows:
+        source = row.source_type or "Unknown"
+        summary = summaries.setdefault(
+            source,
+            {
+                "id": _source_slug(source),
+                "name": source,
+                "vulnerability_count": 0,
+                "alert_count": 0,
+                "kev_count": 0,
+                "last_collection": None,
+            },
+        )
+        summary["alert_count"] += 1
+        if row.created_at and (
+            summary["last_collection"] is None or row.created_at > summary["last_collection"]
+        ):
+            summary["last_collection"] = row.created_at
 
     feed_items: list[dict] = []
     now = datetime.utcnow()

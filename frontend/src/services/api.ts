@@ -21,6 +21,30 @@ export const getRecommendations = () =>
 export const triggerRecommendations = () =>
   api.post('/dashboard/recommendations/trigger').then(r => r.data);
 
+export const generateThreatStrategy = (payload: {
+  material?: string;
+  focus?: string;
+  limit?: number;
+}) => api.post('/dashboard/strategy/generate', payload).then(r => r.data);
+
+export const downloadStrategyReport = (payload: {
+  material?: string;
+  focus?: string;
+  limit?: number;
+}) => api.post('/dashboard/strategy/generate/download', payload, {
+  responseType: 'blob',
+}).then(r => {
+  const url = window.URL.createObjectURL(new Blob([r.data], { type: 'text/markdown' }));
+  const link = document.createElement('a');
+  link.href = url;
+  const date = new Date().toISOString().slice(0, 16).replace('T', '_').replace(':', '');
+  link.setAttribute('download', `threat_report_${date}.md`);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+});
+
 // ── Alerts ─────────────────────────────────────────────────
 export const getAlerts = (params?: {
   severity?: string;

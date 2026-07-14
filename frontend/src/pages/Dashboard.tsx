@@ -2,11 +2,11 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Grid, Paper, Typography, Box, Chip, CircularProgress,
   List, ListItem, ListItemText, Divider, Alert as MuiAlert,
-  IconButton, Tooltip, Button, Collapse,
+  IconButton, Tooltip, Button, Collapse, TextField, MenuItem,
 } from '@mui/material';
 import {
   Warning, Security, BugReport, Dns, Refresh, ExpandMore,
-  ExpandLess, AutoAwesome, Schedule,
+  ExpandLess, AutoAwesome, Schedule, Download,
 } from '@mui/icons-material';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip as RechartTooltip,
@@ -14,7 +14,8 @@ import {
 } from 'recharts';
 import {
   getDashboardOverview, getThreatTimeline, getSeverityDistribution,
-  getRecommendations, triggerRecommendations,
+  getRecommendations, triggerRecommendations, generateThreatStrategy,
+  downloadStrategyReport,
 } from '../services/api';
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -35,6 +36,13 @@ const CATEGORY_COLORS: Record<string, string> = {
   Awareness:         '#9c27b0',
   'Incident Response': '#00bcd4',
 };
+
+const FOCUS_OPTIONS = [
+  { value: 'threat intelligence strategy', label: 'Threat intelligence strategy' },
+  { value: 'incident response workflow', label: 'Incident response workflow' },
+  { value: 'detection and hunting plan', label: 'Detection and hunting plan' },
+  { value: 'patch prioritization workflow', label: 'Patch prioritization workflow' },
+];
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 const StatCard = ({
@@ -111,6 +119,13 @@ export default function Dashboard() {
   const [timeline, setTimeline]         = useState<any[]>([]);
   const [distribution, setDistribution] = useState<any[]>([]);
   const [recommendations, setRecs]      = useState<any>(null);
+  const [strategyMaterial, setStrategyMaterial] = useState('Paste a feed, brief, IOC list, or incident note here. Example: CVE-2026-XXXX affecting internet-facing VPN appliances with signs of exploitation in the wild.');
+  const [strategyFocus, setStrategyFocus] = useState('threat intelligence strategy');
+  const [strategyLimit, setStrategyLimit] = useState(5);
+  const [strategyResult, setStrategyResult] = useState<any>(null);
+  const [strategyLoading, setStrategyLoading] = useState(false);
+  const [strategyError, setStrategyError] = useState<string | null>(null);
+  const [strategyLatencyMs, setStrategyLatencyMs] = useState<number | null>(null);
   const [loading, setLoading]           = useState(true);
   const [refreshing, setRefreshing]     = useState(false);
   const [triggeringRecs, setTriggeringRecs] = useState(false);
@@ -189,6 +204,27 @@ export default function Dashboard() {
       }, 3000);
     } catch {
       setTriggeringRecs(false);
+    }
+  };
+
+  const handleGenerateStrategy = async () => {
+    setStrategyLoading(true);
+    setStrategyError(null);
+    setStrategyResult(null);
+    const startedAt = performance.now();
+    try {
+      const result = await generateThreatStrategy({
+        material: strategyMaterial,
+        focus: strategyFocus,
+        limit: strategyLimit,
+      });
+      setStrategyResult(result);
+      setStrategyLatencyMs(Math.round(performance.now() - startedAt));
+    } catch (err: any) {
+      setStrategyError(err?.response?.data?.detail ?? err.message ?? 'Strategy generation failed');
+      setStrategyLatencyMs(Math.round(performance.now() - startedAt));
+    } finally {
+      setStrategyLoading(false);
     }
   };
 
@@ -380,6 +416,175 @@ export default function Dashboard() {
                   </React.Fragment>
                 ))}
               </List>
+            )}
+          </Paper>
+        </Grid>
+      </Grid>
+
+      {/* Strategy Builder */}
+      <Grid container spacing={3} sx={{ mt: 1 }}>
+        <Grid item xs={12} md={5}>
+          <Paper sx={{ p: 3, height: '100%' }}>
+            <Box display="flex" alignItems="center" gap={1} mb={1}>
+              <AutoAwesome sx={{ color: '#0f766e' }} />
+              <Typography variant="h6" fontWeight="bold">
+                Threat Strategy Builder
+              </Typography>
+            </Box>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              Paste a feed, incident brief, IOC set, or threat note. The system will retrieve supporting
+              intelligence and generate an operational workflow immediately.
+            </Typography>
+
+            <TextField
+              select
+              fullWidth
+              size="small"
+              label="Focus"
+              value={strategyFocus}
+              onChange={(e) => setStrategyFocus(e.target.value)}
+              sx={{ mb: 2 }}
+            >
+              {FOCUS_OPTIONS.map((option) => (
+                <MenuItem key={option.value} value={option.value}>
+                  {option.label}
+                </MenuItem>
+              ))}
+            </TextField>
+
+            <TextField
+              fullWidth
+              multiline
+              minRows={10}
+              label="Material"
+              value={strategyMaterial}
+              onChange={(e) => setStrategyMaterial(e.target.value)}
+              placeholder="Paste raw feed content, threat brief, indicators, or notes here"
+              sx={{ mb: 2 }}
+            />
+
+            <Box display="flex" gap={2} alignItems="center" flexWrap="wrap">
+              <TextField
+                select
+                size="small"
+                label="Evidence limit"
+                value={strategyLimit}
+                onChange={(e) => setStrategyLimit(Number(e.target.value))}
+                sx={{ width: 150 }}
+              >
+                {[3, 5, 7, 10].map((value) => (
+                  <MenuItem key={value} value={value}>
+                    {value}
+                  </MenuItem>
+                ))}
+              </TextField>
+
+              <Button
+                variant="contained"
+                onClick={handleGenerateStrategy}
+                disabled={strategyLoading || !strategyMaterial.trim()}
+                startIcon={strategyLoading ? <CircularProgress size={16} /> : <AutoAwesome />}
+              >
+                {strategyLoading ? 'Generating...' : 'Generate workflow'}
+              </Button>
+            </Box>
+
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
+              Efficiency test signal: latency, evidence count, and analyst acceptance of the returned steps.
+            </Typography>
+
+            {strategyError && (
+              <MuiAlert severity="error" sx={{ mt: 2 }}>
+                {strategyError}
+              </MuiAlert>
+            )}
+          </Paper>
+        </Grid>
+
+        <Grid item xs={12} md={7}>
+          <Paper sx={{ p: 3, height: '100%' }}>
+            <Box display="flex" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1} mb={1}>
+              <Box>
+                <Typography variant="h6" fontWeight="bold">
+                  Generated Threat Report
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {strategyLatencyMs !== null
+                    ? `Response time: ${strategyLatencyMs} ms`
+                    : 'No generation run yet'}
+                </Typography>
+              </Box>
+              <Box display="flex" gap={1} alignItems="center">
+                {strategyResult?.strategy?.confidence !== undefined && (
+                  <Chip
+                    label={`Confidence ${strategyResult.strategy.confidence}%`}
+                    size="small"
+                    color={strategyResult.strategy.confidence >= 70 ? 'success' : 'warning'}
+                    variant="outlined"
+                  />
+                )}
+                {strategyResult?.markdown_report && (
+                  <Tooltip title="Download as Markdown">
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      startIcon={<Download />}
+                      onClick={() => downloadStrategyReport({
+                        material: strategyMaterial,
+                        focus: strategyFocus,
+                        limit: strategyLimit,
+                      })}
+                    >
+                      Download .md
+                    </Button>
+                  </Tooltip>
+                )}
+              </Box>
+            </Box>
+
+            {!strategyResult ? (
+              <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
+                Submit material to generate a workflow, mitigation plan, and detection ideas.
+              </Typography>
+            ) : strategyResult.markdown_report ? (
+              /* Render the Markdown report as pre-formatted text */
+              <Box
+                component="pre"
+                sx={{
+                  whiteSpace: 'pre-wrap',
+                  wordBreak: 'break-word',
+                  fontFamily: 'monospace',
+                  fontSize: '0.78rem',
+                  lineHeight: 1.6,
+                  bgcolor: 'background.default',
+                  p: 2,
+                  borderRadius: 1,
+                  maxHeight: 600,
+                  overflowY: 'auto',
+                  border: '1px solid',
+                  borderColor: 'divider',
+                }}
+              >
+                {strategyResult.markdown_report}
+              </Box>
+            ) : (
+              /* Fallback: structured display when no markdown */
+              <Box>
+                <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+                  {strategyResult.strategy?.strategy_title ?? 'Threat Intelligence Strategy'}
+                </Typography>
+                <Typography variant="body2" sx={{ mb: 2 }}>
+                  {strategyResult.strategy?.executive_summary ?? 'No summary returned.'}
+                </Typography>
+                <Typography variant="subtitle2" fontWeight="bold" gutterBottom>Priority Actions</Typography>
+                <List dense sx={{ mb: 2 }}>
+                  {(strategyResult.strategy?.priority_actions ?? []).map((item: string, index: number) => (
+                    <ListItem key={index} sx={{ py: 0.25 }}>
+                      <ListItemText primary={`${index + 1}. ${item}`} />
+                    </ListItem>
+                  ))}
+                </List>
+              </Box>
             )}
           </Paper>
         </Grid>
