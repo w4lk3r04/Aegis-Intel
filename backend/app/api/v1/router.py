@@ -12,7 +12,12 @@ from app.api.v1.endpoints import (
     threat_actors,
     campaigns,
     reports,
-    dashboard
+    dashboard,
+    geo,
+    zeroday,
+    scam_networks,
+    defacements,
+    investigation,
 )
 
 api_router = APIRouter()
@@ -27,3 +32,8 @@ api_router.include_router(threat_actors.router, prefix="/threat-actors", tags=["
 api_router.include_router(campaigns.router, prefix="/campaigns", tags=["campaigns"])
 api_router.include_router(reports.router, prefix="/reports", tags=["reports"])
 api_router.include_router(dashboard.router, prefix="/dashboard", tags=["dashboard"])
+api_router.include_router(geo.router, prefix="/geo", tags=["geo-intelligence"])
+api_router.include_router(zeroday.router, prefix="/zerodays", tags=["zero-day"])
+api_router.include_router(scam_networks.router, prefix="/scam-networks", tags=["scam-networks"])
+api_router.include_router(defacements.router, prefix="/defacements", tags=["defacements"])
+api_router.include_router(investigation.router, prefix="/investigation", tags=["investigation"])

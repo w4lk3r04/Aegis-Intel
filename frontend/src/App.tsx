@@ -12,6 +12,10 @@ import ThreatActors from './pages/ThreatActors';
 import Campaigns from './pages/Campaigns';
 import Feeds from './pages/Feeds';
 import Reports from './pages/Reports';
+import ZeroDayTracker from './pages/ZeroDayTracker';
+import ScamNetworks from './pages/ScamNetworks';
+import Defacements from './pages/Defacements';
+import Investigation from './pages/Investigation';
 
 const tipTheme = createTheme({
   palette: {
@@ -79,6 +83,10 @@ function App() {
             <Route path="campaigns" element={<Campaigns />} />
             <Route path="feeds" element={<Feeds />} />
             <Route path="reports" element={<Reports />} />
+            <Route path="zero-days" element={<ZeroDayTracker />} />
+            <Route path="scam-networks" element={<ScamNetworks />} />
+            <Route path="defacements" element={<Defacements />} />
+            <Route path="investigation" element={<Investigation />} />
           </Route>
         </Routes>
       </BrowserRouter>

@@ -24,6 +24,9 @@ import {
   Public,
   RssFeed,
   Description,
+  NewReleases,
+  TravelExplore,
+  GppBad,
 } from '@mui/icons-material';
 
 const drawerWidth = 240;
@@ -33,8 +36,12 @@ const menuItems = [
   { text: 'Alerts', icon: <Warning />, path: '/alerts' },
   { text: 'Vulnerabilities', icon: <Security />, path: '/vulnerabilities' },
   { text: 'Indicators', icon: <BugReport />, path: '/indicators' },
+  { text: 'Zero-Days', icon: <NewReleases />, path: '/zero-days' },
   { text: 'Threat Actors', icon: <Group />, path: '/threat-actors' },
+  { text: 'Scam Networks', icon: <BugReport />, path: '/scam-networks' },
+  { text: 'Defacements', icon: <GppBad />, path: '/defacements' },
   { text: 'Campaigns', icon: <Public />, path: '/campaigns' },
+  { text: 'Investigation', icon: <TravelExplore />, path: '/investigation' },
   { text: 'Feeds', icon: <RssFeed />, path: '/feeds' },
   { text: 'Reports', icon: <Description />, path: '/reports' },
 ];

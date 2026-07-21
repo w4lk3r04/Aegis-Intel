@@ -7,13 +7,17 @@
     "@emotion/styled": "^11.11.0",
     "@mui/icons-material": "^5.15.4",
     "@mui/material": "^5.15.4",
+    "@types/three": "^0.185.1",
     "axios": "^1.6.5",
     "date-fns": "^3.0.6",
+    "globe.gl": "^2.46.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-query": "^3.39.3",
     "react-router-dom": "^6.21.1",
-    "recharts": "^2.10.3"
+    "recharts": "^2.10.3",
+    "three": "^0.185.1",
+    "vis-network": "^10.1.0"
   },
   "devDependencies": {
     "@types/node": "^20.10.6",
